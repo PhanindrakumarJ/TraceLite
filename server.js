@@ -4,7 +4,10 @@ require('dotenv').config();
 
 const app = express();
 
+const requestLogger = require('./src/middlewares/requestLogger');
+
 app.use(express.json());
+app.use(requestLogger);
 
 // Health check endpoint
 app.get('/health', (req, res) => {
