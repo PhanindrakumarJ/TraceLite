@@ -1,4 +1,5 @@
 const telemetryValidator = require('../validators/telemetryValidator');
+const telemetryRepository = require('../repositories/telemetryRepository');
 
 async function processTelemetry(telemetryData) {
 
@@ -14,8 +15,12 @@ async function processTelemetry(telemetryData) {
         throw error;
     }
 
+    const result =
+        await telemetryRepository.insertTelemetry(telemetryData);
+
     return {
         received: true,
+        id: result.id,
         application: telemetryData.application,
         eventType: telemetryData.eventType,
         processedAt: new Date().toISOString()
