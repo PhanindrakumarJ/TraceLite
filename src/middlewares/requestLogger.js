@@ -6,6 +6,8 @@ function requestLogger(req, res, next) {
     // Generate a unique request ID
     const requestId = crypto.randomUUID();
 
+    req.requestId = requestId;
+
     // Capture request start time
     const startTime = process.hrtime.bigint();
 
