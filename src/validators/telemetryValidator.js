@@ -1,4 +1,14 @@
 
+const supportedEventTypes = [
+    'ApiRequest',
+    'ApiError',
+    'HttpRateLimit',
+    'MessageRateLimit',
+    'SignalRConnection',
+    'DatabaseError',
+    'ApplicationHealth'
+];
+
 function validateTelemetry(telemetryData) {
 
     if (
@@ -18,46 +28,89 @@ function validateTelemetry(telemetryData) {
     ) {
         return {
             valid: false,
-            message: 'Application is required and must be a non-empty string'
+            message: 'Application is required'
+        };
+    }
+
+    if (!supportedEventTypes.includes(telemetryData.eventType)) {
+        return {
+            valid: false,
+            message: 'Unsupported event type'
         };
     }
 
     if (
-        typeof telemetryData.eventType !== 'string' ||
-        telemetryData.eventType.trim() === ''
+        typeof telemetryData.timestamp !== 'string' ||
+        Number.isNaN(Date.parse(telemetryData.timestamp))
     ) {
         return {
             valid: false,
-            message: 'Event type is required and must be a non-empty string'
+            message: 'A valid timestamp is required'
         };
     }
 
     if (
-        telemetryData.statusCode !== undefined &&
-        (
-            !Number.isInteger(telemetryData.statusCode) ||
-            telemetryData.statusCode < 100 ||
-            telemetryData.statusCode > 599
-        )
+        !telemetryData.data ||
+        typeof telemetryData.data !== 'object' ||
+        Array.isArray(telemetryData.data)
     ) {
         return {
             valid: false,
-            message: 'Status code must be an integer between 100 and 599'
+            message: 'Event data must be an object'
         };
     }
 
-    if (
-        telemetryData.durationMs !== undefined &&
-        (
-            typeof telemetryData.durationMs !== 'number' ||
-            !Number.isFinite(telemetryData.durationMs) ||
-            telemetryData.durationMs < 0
-        )
-    ) {
-        return {
-            valid: false,
-            message: 'Duration must be a non-negative number'
-        };
+    // Event-specific validation
+    switch (telemetryData.eventType) {
+
+        case 'ApiRequest': {
+
+            const data = telemetryData.data;
+
+            if (
+                typeof data.method !== 'string' ||
+                data.method.trim() === ''
+            ) {
+                return {
+                    valid: false,
+                    message: 'HTTP method is required'
+                };
+            }
+
+            if (
+                typeof data.endpoint !== 'string' ||
+                data.endpoint.trim() === ''
+            ) {
+                return {
+                    valid: false,
+                    message: 'Endpoint is required'
+                };
+            }
+
+            if (
+                !Number.isInteger(data.statusCode) ||
+                data.statusCode < 100 ||
+                data.statusCode > 599
+            ) {
+                return {
+                    valid: false,
+                    message: 'A valid HTTP status code is required'
+                };
+            }
+
+            if (
+                typeof data.durationMs !== 'number' ||
+                !Number.isFinite(data.durationMs) ||
+                data.durationMs < 0
+            ) {
+                return {
+                    valid: false,
+                    message: 'A valid durationMs value is required'
+                };
+            }
+
+            break;
+        }
     }
 
     return {
