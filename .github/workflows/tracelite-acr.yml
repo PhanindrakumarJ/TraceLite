@@ -25,10 +25,24 @@ jobs:
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
           
-      - name: Verify Azure subscription and registries
+      - name: Diagnose Azure subscription and ACR
         run: |
-          az account show --output table
-          az acr list --output table
+          echo "1. Active Azure subscription"
+          az account show --query "{subscription:id, name:name, tenant:tenantId}" --output json
+
+          echo "2. Registries in resource group"
+          az acr list \
+            --resource-group rg-chatbridge-dev \
+            --subscription "${{ vars.AZURE_SUBSCRIPTION_ID }}" \
+            --output table
+
+          echo "3. Direct resource lookup"
+          az resource show \
+            --resource-group rg-chatbridge-dev \
+            --name acretracelitedev \
+            --resource-type Microsoft.ContainerRegistry/registries \
+            --subscription "${{ vars.AZURE_SUBSCRIPTION_ID }}" \
+            --output json
 
       - name: Get ACR login server
         shell: bash
